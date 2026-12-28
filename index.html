@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>贪吃蛇 · 99关</title>
+<style>
+  :root{
+    --bg:#07111f; --panel:#0e1c30; --panel2:#142540; --line:#203a5c;
+    --text:#eaf6ff; --muted:#89a6c7; --green:#38f2a0; --cyan:#34d8ff;
+    --gold:#ffca4b; --red:#ff5e73; --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    user-select:none;-webkit-user-select:none}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% -10%,rgba(52,216,255,.16),transparent 55%),
+               radial-gradient(ellipse at 50% 110%,rgba(56,242,160,.12),transparent 55%)}
+  #app{position:relative;max-width:520px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;
+    padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom))}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;flex:0 0 auto}
+  .brand{font-size:16px;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+  .brand .dot{width:10px;height:10px;border-radius:4px;background:var(--green);box-shadow:0 0 12px var(--green)}
+  .icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);
+    color:var(--text);font-size:18px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+  .icon-btn:active{transform:scale(.94)}
+  .screen{display:none;flex:1;min-height:0;flex-direction:column}
+  .screen.active{display:flex}
+  .card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:0 14px 36px rgba(0,0,0,.28)}
+  /* Home */
+  .home{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:8px 4px}
+  .hero{text-align:center;padding:26px 18px 22px}
+  .hero .badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--cyan);
+    border:1px solid rgba(52,216,255,.35);background:rgba(52,216,255,.08);padding:5px 12px;border-radius:999px}
+  .hero h1{margin:14px 0 6px;font-size:42px;line-height:1.08;font-weight:900;
+    background:linear-gradient(120deg,#fff 10%,var(--green) 55%,var(--cyan) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:0;color:var(--muted);font-size:13px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat{padding:14px 8px;text-align:center}
+  .stat .v{font-size:22px;font-weight:900;color:var(--gold);line-height:1.2}
+  .stat:first-child .v{color:var(--green)}
+  .stat:last-child .v{color:var(--cyan)}
+  .stat .k{font-size:11px;color:var(--muted);margin-top:4px}
+  .btn{border:0;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:800;cursor:pointer;
+    color:#062019;background:linear-gradient(135deg,var(--green),#19d6c4);
+    box-shadow:0 8px 22px rgba(56,242,160,.22);width:100%;transition:transform .08s}
+  .btn:active{transform:scale(.97)}
+  .btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);box-shadow:none}
+  .btn.gold{background:linear-gradient(135deg,#ffd968,#ffad33);color:#332000;box-shadow:0 8px 22px rgba(255,202,75,.25)}
+  .home-actions{display:flex;flex-direction:column;gap:10px}
+  .tips{font-size:12px;color:var(--muted);text-align:center;line-height:1.7}
+  /* Level select */
+  .levels-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;margin-bottom:10px}
+  .levels-head .t{font-size:17px;font-weight:800}
+  .levels-head .s{font-size:12px;color:var(--muted)}
+  .progress{margin:0 2px 12px;height:8px;border-radius:99px;background:#152947;overflow:hidden}
+  .progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .3s}
+  .levels-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;overflow-y:auto;padding:2px 2px 20px;
+    flex:1;-webkit-overflow-scrolling:touch}
+  .lv{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--panel);
+    color:var(--text);font-size:15px;font-weight:800;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:2px;cursor:pointer;position:relative}
+  .lv small{font-size:9px;font-weight:600;color:var(--muted);line-height:1}
+  .lv.locked{opacity:.38;cursor:not-allowed}
+  .lv.cleared{border-color:rgba(56,242,160,.5);background:linear-gradient(150deg,rgba(56,242,160,.18),var(--panel))}
+  .lv.cleared small{color:var(--green)}
+  .lv.next{border-color:var(--gold);box-shadow:0 0 0 1px rgba(255,202,75,.35),0 0 16px rgba(255,202,75,.2)}
+  /* Game */
+  .hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;flex:0 0 auto}
+  .hud-box{padding:8px 10px;text-align:center}
+  .hud-box .k{font-size:10px;color:var(--muted);letter-spacing:.5px}
+  .hud-box .v{font-size:18px;font-weight:900;line-height:1.25;margin-top:1px}
+  .hud-box .v.green{color:var(--green)} .hud-box .v.gold{color:var(--gold)} .hud-box .v.cyan{color:var(--cyan)}
+  .hud-box .v.danger{color:var(--red)}
+  .goal-bar{height:5px;background:#192f4f;border-radius:99px;overflow:hidden;margin-top:5px}
+  .goal-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .18s}
+  .board-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+  .board-wrap{width:100%;max-width:440px;aspect-ratio:1;max-height:100%;border-radius:20px;overflow:hidden;
+    border:2px solid var(--line);background:#081629;box-shadow:0 10px 40px rgba(0,0,0,.4),inset 0 0 40px rgba(52,216,255,.05);
+    touch-action:none}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  .pad-wrap{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px}
+  .pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,52px);gap:5px;justify-content:center}
+  .pad button{border:1px solid var(--line);background:linear-gradient(160deg,#1a3153,#11233c);color:var(--cyan);
+    border-radius:13px;font-size:22px;font-weight:800;cursor:pointer;touch-action:none;display:grid;place-items:center}
+  .pad button:active{background:rgba(52,216,255,.25);transform:scale(.93)}
+  .pad .mid{color:var(--gold);font-size:19px}
+  .side-btns{display:flex;flex-direction:column;gap:8px}
+  .side-btns .icon-btn{width:46px;height:46px}
+  .swipe-hint{font-size:11px;color:var(--muted);text-align:center;margin-top:6px;flex:0 0 auto}
+  /* Overlay */
+  .overlay{position:fixed;inset:0;background:rgba(4,10,20,.78);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;padding:22px;z-index:20}
+  .overlay.show{display:flex}
+  .modal{width:100%;max-width:380px;padding:24px 20px;text-align:center;animation:pop .2s ease-out}
+  @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal .emoji{font-size:46px;line-height:1.1}
+  .modal h2{margin:12px 0 4px;font-size:25px;font-weight:900}
+  .modal .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+  .reward-list{background:#0a182b;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px;text-align:left}
+  .reward-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:var(--muted)}
+  .reward-row b{color:var(--text);font-weight:800}
+  .reward-row.total{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-size:15px;color:var(--text)}
+  .reward-row.total b{color:var(--gold);font-size:20px}
+  .modal-actions{display:flex;flex-direction:column;gap:9px}
+  @media (max-height:700px){
+    .pad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,46px)}
+    .hero h1{font-size:36px}
+    .hero{padding:18px 14px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>贪吃蛇 · 99关</div>
+    <button class="icon-btn" id="btnSound" title="音效开关" aria-label="音效开关">🔊</button>
+  </div>
+
+  <!-- HOME -->
+  <section class="screen active" id="screen-home">
+    <div class="home">
+      <div class="card hero">
+        <span class="badge">99 LEVELS · 闯关积分版</span>
+        <h1>贪吃蛇</h1>
+        <p>滑动屏幕或按方向键，吃满目标食物即可过关</p>
+      </div>
+      <div class="stats">
+        <div class="card stat"><div class="v" id="statScore">0</div><div class="k">总积分</div></div>
+        <div class="card stat"><div class="v" id="statCleared">0</div><div class="k">已通关</div></div>
+        <div class="card stat"><div class="v" id="statUnlocked">1</div><div class="k">最高关卡</div></div>
+      </div>
+      <div class="home-actions">
+        <button class="btn" id="btnPlay">开始闯关</button>
+        <button class="btn secondary" id="btnLevels">选择关卡</button>
+      </div>
+      <div class="tips">每关都有积分奖励 · 金色的食物加分更多<br>关卡越往后，速度越快、障碍越多</div>
+    </div>
+  </section>
+
+  <!-- LEVEL SELECT -->
+  <section class="screen" id="screen-levels">
+    <div class="levels-head">
+      <div class="t">选择关卡</div>
+      <div class="s" id="levelsProgress">0 / 99 已通关</div>
+    </div>
+    <div class="progress"><i id="levelsBar"></i></div>
+    <div class="levels-grid" id="levelsGrid"></div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="screen-game">
+    <div class="hud">
+      <div class="card hud-box"><div class="k">关卡</div><div class="v cyan" id="hudLevel">1 / 99</div></div>
+      <div class="card hud-box"><div class="k">目标进度</div><div class="v green" id="hudFood">0 / 4</div><div class="goal-bar"><i id="hudBar"></i></div></div>
+      <div class="card hud-box"><div class="k">剩余时间</div><div class="v gold" id="hudTime">01:01</div></div>
+    </div>
+    <div class="board-area">
+      <div class="board-wrap" id="boardWrap"><canvas id="board"></canvas></div>
+    </div>
+    <div class="pad-wrap">
+      <div class="pad">
+        <div></div><button data-dir="up" aria-label="上">▲</button><div></div>
+        <button data-dir="left" aria-label="左">◀</button>
+        <button class="mid" id="btnPause" aria-label="暂停">⏸</button>
+        <button data-dir="right" aria-label="右">▶</button>
+        <div></div><button data-dir="down" aria-label="下">▼</button><div></div>
+      </div>
+      <div class="side-btns">
+        <button class="icon-btn" id="btnRetry" title="重玩本关" aria-label="重玩本关">↻</button>
+        <button class="icon-btn" id="btnBack" title="返回关卡" aria-label="返回关卡">☰</button>
+      </div>
+    </div>
+    <div class="swipe-hint">在棋盘上滑动手指也可以控制方向</div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card modal" id="modal"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const MAX_LEVEL = 99;
+  const SAVE_KEY = 'snake99_save_v1';
+  const DIR = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+  const OPP = { up:'down', down:'up', left:'right', right:'left' };
+
+  const $ = id => document.getElementById(id);
+  const key = (x,y) => x + ',' + y;
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+  function loadSave(){
+    try{
+      const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+      return {
+        unlocked: clamp(Number(s.unlocked) || 1, 1, MAX_LEVEL),
+        cleared: (s.cleared && typeof s.cleared === 'object') ? s.cleared : {},
+        totalScore: Math.max(0, Number(s.totalScore) || 0),
+        sound: s.sound !== false
+      };
+    }catch(e){ return { unlocked:1, cleared:{}, totalScore:0, sound:true }; }
+  }
+  let saveData = loadSave();
+  function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); }catch(e){} }
+
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function levelConfig(n){
+    const size = Math.min(17, 13 + Math.floor((n-1)/20));
+    const target = Math.min(22, 4 + Math.floor(n*0.18));
+    const stepMs = Math.max(85, Math.round(180 - (n-1)));
+    const obstacleCount = n < 3 ? 0 : Math.min(Math.floor(size*size*0.13), Math.floor((n-1)*0.34));
+    const timeLimit = 45 + target*4;
+    return { level:n, size, cols:size, rows:size, target, stepMs, obstacleCount, timeLimit,
+             bonusEvery: n >= 3 ? 4 : 0 };
+  }
+
+  const inBounds = (x,y,cfg) => x >= 0 && y >= 0 && x < cfg.cols && y < cfg.rows;
+
+  function connected(cfg, occ){
+    const cx = Math.floor(cfg.cols/2), cy = Math.floor(cfg.rows/2);
+    if(occ.has(key(cx,cy))) return false;
+    const seen = new Set([key(cx,cy)]), q = [[cx,cy]];
+    for(let i=0;i<q.length;i++){
+      const [x,y] = q[i];
+      for(const d of Object.values(DIR)){
+        const nx=x+d.x, ny=y+d.y, k=key(nx,ny);
+        if(!inBounds(nx,ny,cfg) || occ.has(k) || seen.has(k)) continue;
+        seen.add(k); q.push([nx,ny]);
+      }
+    }
+    return seen.size === cfg.cols*cfg.rows - occ.size;
+  }
+
+  function buildObstacles(cfg){
+    if(cfg.obstacleCount === 0) return new Set();
+    const cx = Math.floor(cfg.cols/2), cy = Math.floor(cfg.rows/2);
+    const reserved = new Set();
+    for(let y=cy-2;y<=cy+2;y++) for(let x=cx-5;x<=cx+5;x++)
+      if(inBounds(x,y,cfg)) reserved.add(key(x,y));
+    for(let attempt=0; attempt<60; attempt++){
+      const rng = mulberry32(cfg.level*7919 + attempt*104729 + 13);
+      const occ = new Set();
+      let guard = 0;
+      while(occ.size < cfg.obstacleCount && guard++ < 500){
+        const len = 2 + Math.floor(rng()*3);
+        const horiz = rng() < 0.5;
+        const x0 = Math.floor(rng()*cfg.cols), y0 = Math.floor(rng()*cfg.rows);
+        const cells = [];
+        let ok = true;
+        for(let i=0;i<len;i++){
+          const x=x0+(horiz?i:0), y=y0+(horiz?0:i), k=key(x,y);
+          if(!inBounds(x,y,cfg) || reserved.has(k) || occ.has(k)){ ok=false; break; }
+          for(let dy=-1;dy<=1 && ok;dy++) for(let dx=-1;dx<=1;dx++)
+            if(reserved.has(key(x+dx,y+dy))) { ok=false; break; }
+          if(!ok) break;
+          cells.push([x,y]);
+        }
+        if(ok) cells.forEach(([x,y]) => occ.add(key(x,y)));
+      }
+      if(connected(cfg, occ)) return occ;
+    }
+    return new Set();
+  }
+
+  // Web Audio
+  let audioCtx = null;
+  function tone(freq, dur, type='sine', vol=0.07, delay=0){
+    if(!saveData.sound) return;
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === 'suspended') audioCtx.resume();
+      const t = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t+dur+0.02);
+    }catch(e){}
+  }
+  const sfx = {
+    eat: () => tone(660, 0.09, 'triangle'),
+    gold: () => { tone(880,0.09,'triangle'); tone(1320,0.12,'triangle',0.07,0.07); },
+    turn: () => tone(340, 0.03, 'sine', 0.025),
+    hit: () => { tone(180,0.2,'sawtooth',0.06); tone(110,0.25,'sawtooth',0.05,0.09); },
+    clear: () => [523,659,784,1047].forEach((f,i)=>tone(f,0.16,'triangle',0.08,i*0.09)),
+    click: () => tone(480, 0.04, 'sine', 0.03)
+  };
+  const vibrate = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+
+  const state = {
+    screen:'home', mode:'idle', level:1, cfg:null,
+    snake:[], prevSnake:[], dirName:'right', queue:[],
+    obstacles:new Set(), food:null, foodsEaten:0, spawnCount:0,
+    stepMs:150, acc:0, lastFrame:0, timeLeft:0,
+    score:0, particles:[], floats:[], shake:0, dir:{x:1,y:0}
+  };
+
+  const canvas = $('board'), ctx = canvas.getContext('2d');
+  function resizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(100, Math.round(rect.width * dpr));
+    const h = Math.max(100, Math.round(rect.height * dpr));
+    if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+  }
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 150));
+
+  function showScreen(name){
+    state.screen = name;
+    ['home','levels','game'].forEach(s => $('screen-'+s).classList.toggle('active', s===name));
+    if(name === 'home') refreshHome();
+    if(name === 'levels') renderLevels();
+    if(name === 'game') requestAnimationFrame(resizeCanvas);
+  }
+  function refreshHome(){
+    $('statScore').textContent = saveData.totalScore.toLocaleString();
+    $('statCleared').textContent = Object.keys(saveData.cleared).length;
+    $('statUnlocked').textContent = saveData.unlocked;
+    $('btnPlay').textContent = saveData.unlocked > 1 ? ('继续第 ' + saveData.unlocked + ' 关') : '开始闯关';
+  }
+  function renderLevels(){
+    const clearedCount = Object.keys(saveData.cleared).length;
+    $('levelsProgress').textContent = clearedCount + ' / 99 已通关';
+    $('levelsBar').style.width = (clearedCount / MAX_LEVEL * 100) + '%';
+    const grid = $('levelsGrid');
+    grid.innerHTML = '';
+    for(let i=1;i<=MAX_LEVEL;i++){
+      const b = document.createElement('button');
+      const locked = i > saveData.unlocked;
+      const cleared = !!saveData.cleared[i];
+      b.className = 'lv' + (locked?' locked':'') + (cleared?' cleared':'') + (i===saveData.unlocked?' next':'');
+      b.innerHTML = locked ? ('🔒<small>'+i+'</small>') : (cleared ? ('★<small>'+i+'</small>') : (i+'<small>挑战</small>'));
+      b.disabled = locked;
+      if(!locked) b.addEventListener('click', () => { sfx.click(); startLevel(i); });
+      grid.appendChild(b);
+    }
+  }
+
+  function spawnFood(){
+    const occupied = new Set(state.obstacles);
+    state.snake.forEach(s => occupied.add(key(s.x,s.y)));
+    const free = [];
+    for(let y=0;y<state.cfg.rows;y++) for(let x=0;x<state.cfg.cols;x++){
+      if(!occupied.has(key(x,y))) free.push({x,y});
+    }
+    if(!free.length) return null;
+    const p = free[Math.floor(Math.random()*free.length)];
+    state.spawnCount++;
+    const gold = state.cfg.bonusEvery > 0 && state.spawnCount % state.cfg.bonusEvery === 0;
+    return { x:p.x, y:p.y, gold, born:performance.now() };
+  }
+
+  function startLevel(n){
+    state.level = clamp(n,1,MAX_LEVEL);
+    state.cfg = levelConfig(state.level);
+    state.obstacles = buildObstacles(state.cfg);
+    const cx = Math.floor(state.cfg.cols/2), cy = Math.floor(state.cfg.rows/2);
+    state.snake = [{x:cx,y:cy},{x:cx-1,y:cy},{x:cx-2,y:cy}];
+    state.prevSnake = state.snake.map(s => ({...s}));
+    state.dirName = 'right'; state.dir = {...DIR.right}; state.queue = [];
+    state.foodsEaten = 0; state.spawnCount = 0; state.score = 0;
+    state.stepMs = state.cfg.stepMs; state.acc = 0;
+    state.timeLeft = state.cfg.timeLimit;
+    state.particles = []; state.floats = []; state.shake = 0;
+    state.food = spawnFood();
+    state.mode = 'playing';
+    hideOverlay();
+    showScreen('game');
+    updateHUD();
+    sfx.click();
+  }
+
+  function updateHUD(){
+    const cfg = state.cfg;
+    if(!cfg) return;
+    $('hudLevel').textContent = state.level + ' / ' + MAX_LEVEL;
+    $('hudFood').textContent = state.foodsEaten + ' / ' + cfg.target;
+    $('hudBar').style.width = Math.min(100, state.foodsEaten / cfg.target * 100) + '%';
+    $('hudTime').textContent = formatTime(state.timeLeft);
+    $('hudTime').classList.toggle('danger', state.timeLeft <= 10);
+  }
+  function formatTime(sec){
+    sec = Math.max(0, Math.ceil(sec));
+    return String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0');
+  }
+
+  function queueDir(name){
+    if(state.mode !== 'playing') return;
+    const last = state.queue.length ? state.queue[state.queue.length-1] : state.dirName;
+    if(name === last || name === OPP[last]) return;
+    if(state.queue.length < 2) state.queue.push(name);
+  }
+
+  function addParticles(cx, cy, gold){
+    const color = gold ? '#ffca4b' : '#38f2a0';
+    for(let i=0;i<12;i++){
+      const a = Math.random()*Math.PI*2, sp = 0.05 + Math.random()*0.14;
+      state.particles.push({ x:cx, y:cy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+        life:1, color, r:2+Math.random()*3 });
+    }
+    state.floats.push({ x:cx, y:cy, text: '+'+ (gold?30:10), color, life:1 });
+  }
+
+  function step(){
+    if(state.queue.length){
+      const nd = state.queue.shift();
+      if(nd !== OPP[state.dirName]){ state.dirName = nd; state.dir = {...DIR[nd]}; sfx.turn(); }
+    }
+    const head = state.snake[0];
+    const nh = { x:head.x + state.dir.x, y:head.y + state.dir.y };
+    if(!inBounds(nh.x,nh.y,state.cfg)) return endGame('撞到边界了');
+    if(state.obstacles.has(key(nh.x,nh.y))) return endGame('撞到障碍物了');
+    const willEat = state.food && nh.x === state.food.x && nh.y === state.food.y;
+    const body = willEat ? state.snake : state.snake.slice(0,-1);
+    if(body.some(s => s.x === nh.x && s.y === nh.y)) return endGame('撞到自己了');
+
+    state.prevSnake = state.snake.map(s => ({...s}));
+    state.snake.unshift(nh);
+    if(!willEat) state.snake.pop();
+
+    if(willEat){
+      const gold = state.food.gold;
+      state.foodsEaten++;
+      state.score += gold ? 30 : 10;
+      const cell = canvas.width / state.cfg.cols;
+      addParticles((nh.x+0.5)*cell, (nh.y+0.5)*cell, gold);
+      gold ? sfx.gold() : sfx.eat();
+      vibrate(gold ? [15,30,15] : 12);
+      if(state.foodsEaten >= state.cfg.target){
+        levelClear();
+        return;
+      }
+      state.food = spawnFood();
+      if(!state.food) levelClear();
+    }
+    updateHUD();
+  }
+
+  function levelClear(){
+    state.mode = 'clear';
+    sfx.clear(); vibrate([25,40,25,40,60]);
+    const reward = 100 + state.level * 25;
+    const timeBonus = Math.floor(state.timeLeft * 2);
+    const levelTotal = state.score + reward + timeBonus;
+    saveData.totalScore += levelTotal;
+    saveData.cleared[state.level] = Math.max(saveData.cleared[state.level] || 0, levelTotal);
+    if(state.level < MAX_LEVEL) saveData.unlocked = Math.max(saveData.unlocked, state.level + 1);
+    persist();
+
+    const isFinal = state.level === MAX_LEVEL;
+    const rows = `
+      <div class="reward-row"><span>食物积分（${state.foodsEaten} 个）</span><b>+${state.score}</b></div>
+      <div class="reward-row"><span>第 ${state.level} 关通关奖励</span><b>+${reward}</b></div>
+      <div class="reward-row"><span>剩余时间奖励（${formatTime(state.timeLeft)}）</span><b>+${timeBonus}</b></div>
+      <div class="reward-row total"><span>本关合计</span><b>+${levelTotal}</b></div>`;
+    if(isFinal){
+      showOverlay(`
+        <div class="emoji">🏆</div>
+        <h2>99 关全通关！</h2>
+        <p class="sub">太厉害了，你是真正的贪吃蛇大师</p>
+        <div class="reward-list">${rows}<div class="reward-row"><span>累计总积分</span><b>${saveData.totalScore.toLocaleString()}</b></div></div>
+        <div class="modal-actions">
+          <button class="btn gold" id="ovNext">再玩第 99 关</button>
+          <button class="btn secondary" id="ovLevels">查看关卡</button>
+        </div>`);
+      $('ovNext').onclick = () => { sfx.click(); startLevel(MAX_LEVEL); };
+      $('ovLevels').onclick = () => { sfx.click(); showScreen('levels'); };
+    } else {
+      showOverlay(`
+        <div class="emoji">🎉</div>
+        <h2>第 ${state.level} 关通过！</h2>
+        <p class="sub">获得积分奖励，已解锁第 ${state.level+1} 关</p>
+        <div class="reward-list">${rows}</div>
+        <div class="modal-actions">
+          <button class="btn gold" id="ovNext">进入第 ${state.level+1} 关 →</button>
+          <button class="btn secondary" id="ovReplay">重玩本关</button>
+          <button class="btn secondary" id="ovLevels">选择关卡</button>
+        </div>`);
+      $('ovNext').onclick = () => { sfx.click(); startLevel(state.level+1); };
+      $('ovReplay').onclick = () => { sfx.click(); startLevel(state.level); };
+      $('ovLevels').onclick = () => { sfx.click(); showScreen('levels'); };
+    }
+    refreshHome();
+  }
+
+  function endGame(reason){
+    state.mode = 'over';
+    sfx.hit(); vibrate([60,40,80]);
+    state.shake = 12;
+    showOverlay(`
+      <div class="emoji">💥</div>
+      <h2>游戏结束</h2>
+      <p class="sub">${reason} · 第 ${state.level} 关进度 ${state.foodsEaten}/${state.cfg.target}</p>
+      <div class="reward-list">
+        <div class="reward-row"><span>本关食物积分</span><b>+${state.score}</b></div>
+        <div class="reward-row"><span>累计总积分</span><b>${saveData.totalScore.toLocaleString()}</b></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="ovRetry">重试第 ${state.level} 关</button>
+        <button class="btn secondary" id="ovLevels">返回关卡</button>
+      </div>`);
+    $('ovRetry').onclick = () => { sfx.click(); startLevel(state.level); };
+    $('ovLevels').onclick = () => { sfx.click(); showScreen('levels'); };
+  }
+
+  function pauseGame(){
+    if(state.mode !== 'playing') return;
+    state.mode = 'paused';
+    showOverlay(`
+      <div class="emoji">⏸</div>
+      <h2>已暂停</h2>
+      <p class="sub">第 ${state.level} 关 · 目标 ${state.foodsEaten}/${state.cfg.target}</p>
+      <div class="modal-actions">
+        <button class="btn" id="ovResume">继续游戏</button>
+        <button class="btn secondary" id="ovRetry">重玩本关</button>
+        <button class="btn secondary" id="ovLevels">返回关卡</button>
+      </div>`);
+    $('ovResume').onclick = () => { sfx.click(); resumeGame(); };
+    $('ovRetry').onclick = () => { sfx.click(); startLevel(state.level); };
+    $('ovLevels').onclick = () => { sfx.click(); showScreen('levels'); };
+  }
+  function resumeGame(){
+    if(state.mode !== 'paused') return;
+    state.mode = 'playing'; state.lastFrame = performance.now(); hideOverlay();
+  }
+  function showOverlay(html){ $('modal').innerHTML = html; $('overlay').classList.add('show'); }
+  function hideOverlay(){ $('overlay').classList.remove('show'); }
+
+  // Rendering
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+
+  function render(now){
+    const cfg = state.cfg;
+    if(!cfg || state.screen !== 'game') return;
+    resizeCanvas();
+    const W = canvas.width, H = canvas.height, cell = W / cfg.cols;
+    ctx.save();
+    if(state.shake > 0){
+      ctx.translate((Math.random()-0.5)*state.shake, (Math.random()-0.5)*state.shake);
+      state.shake *= 0.85; if(state.shake < 0.5) state.shake = 0;
+    }
+    ctx.fillStyle = '#081629'; ctx.fillRect(0,0,W,H);
+    // grid
+    ctx.strokeStyle = 'rgba(52,216,255,0.055)'; ctx.lineWidth = 1;
+    for(let i=1;i<cfg.cols;i++){
+      const p = Math.round(i*cell)+0.5;
+      ctx.beginPath(); ctx.moveTo(p,0); ctx.lineTo(p,H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,p); ctx.lineTo(W,p); ctx.stroke();
+    }
+    // obstacles
+    for(const k of state.obstacles){
+      const [x,y] = k.split(',').map(Number);
+      const px=x*cell, py=y*cell, pad=cell*0.09;
+      const g = ctx.createLinearGradient(px,py,px+cell,py+cell);
+      g.addColorStop(0,'#36527a'); g.addColorStop(1,'#1d3250');
+      ctx.fillStyle = g;
+      roundRect(px+pad,py+pad,cell-pad*2,cell-pad*2,cell*0.18); ctx.fill();
+      ctx.strokeStyle = 'rgba(140,190,240,0.22)'; ctx.lineWidth = Math.max(1,cell*0.04); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      roundRect(px+pad*2,py+pad*2,cell-pad*3,cell*0.14,cell*0.06); ctx.fill();
+    }
+    // food
+    if(state.food){
+      const f = state.food, cx=(f.x+0.5)*cell, cy=(f.y+0.5)*cell;
+      const pulse = 1 + 0.13*Math.sin(now/180);
+      const r = cell*0.29*pulse;
+      const col = f.gold ? '#ffca4b' : '#ff5e73';
+      ctx.shadowColor = col; ctx.shadowBlur = cell*0.65;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.beginPath(); ctx.arc(cx-r*0.28,cy-r*0.3,r*0.28,0,Math.PI*2); ctx.fill();
+      if(f.gold){
+        ctx.strokeStyle = 'rgba(255,235,160,0.8)'; ctx.lineWidth = Math.max(1,cell*0.05);
+        ctx.beginPath(); ctx.arc(cx,cy,r*1.35,0,Math.PI*2); ctx.stroke();
+      }
+    }
+    // snake with interpolation
+    const alpha = state.mode === 'playing' ? clamp(state.acc/state.stepMs,0,1) : 1;
+    const pts = state.snake.map((s,i) => {
+      const p = state.prevSnake[i] || state.prevSnake[state.prevSnake.length-1] || s;
+      return { x:(p.x+(s.x-p.x)*alpha+0.5)*cell, y:(p.y+(s.y-p.y)*alpha+0.5)*cell };
+    });
+    if(pts.length){
+      const w = cell*0.78;
+      const grad = ctx.createLinearGradient(pts[0].x,pts[0].y,pts[pts.length-1].x,pts[pts.length-1].y);
+      grad.addColorStop(0,'#6bffbe'); grad.addColorStop(0.45,'#38f2a0'); grad.addColorStop(1,'#14a6a0');
+      ctx.shadowColor = 'rgba(56,242,160,0.5)'; ctx.shadowBlur = cell*0.35;
+      ctx.strokeStyle = grad; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+      for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x,pts[i].y);
+      if(pts.length === 1) ctx.lineTo(pts[0].x+0.01,pts[0].y);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      // head highlight & eyes
+      const h = pts[0], d = state.dir;
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath(); ctx.arc(h.x - d.x*cell*0.1, h.y - d.y*cell*0.1, w*0.26, 0, Math.PI*2); ctx.fill();
+      const perp = {x:-d.y, y:d.x};
+      ctx.fillStyle = '#06251d';
+      for(const side of [-1,1]){
+        const ex = h.x + d.x*cell*0.16 + perp.x*side*cell*0.16;
+        const ey = h.y + d.y*cell*0.16 + perp.y*side*cell*0.16;
+        ctx.beginPath(); ctx.arc(ex,ey,Math.max(1.6,cell*0.065),0,Math.PI*2); ctx.fill();
+      }
+    }
+    // particles
+    for(let i=state.particles.length-1;i>=0;i--){
+      const p = state.particles[i];
+      p.x += p.vx*16; p.y += p.vy*16; p.life -= 0.025;
+      if(p.life <= 0){ state.particles.splice(i,1); continue; }
+      ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for(let i=state.floats.length-1;i>=0;i--){
+      const f = state.floats[i];
+      f.y -= 0.9; f.life -= 0.018;
+      if(f.life <= 0){ state.floats.splice(i,1); continue; }
+      ctx.globalAlpha = Math.min(1,f.life*1.5); ctx.fillStyle = f.color;
+      ctx.font = '900 ' + Math.round(cell*0.42) + 'px system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(f.text,f.x,f.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function frame(now){
+    const dt = Math.min(60, now - (state.lastFrame || now));
+    state.lastFrame = now;
+    if(state.mode === 'playing'){
+      state.acc += dt;
+      state.timeLeft -= dt/1000;
+      if(state.timeLeft <= 0){
+        state.timeLeft = 0; updateHUD(); endGame('时间到了');
+      } else {
+        let safety = 0;
+        while(state.acc >= state.stepMs && state.mode === 'playing' && safety++ < 5){
+          state.acc -= state.stepMs;
+          step();
+        }
+        if(state.mode === 'playing') updateHUD();
+      }
+    }
+    render(now);
+    requestAnimationFrame(frame);
+  }
+
+  // Controls
+  document.querySelectorAll('.pad button[data-dir]').forEach(b => {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); queueDir(b.dataset.dir); });
+  });
+  // Swipe on board
+  let touchStart = null;
+  const boardWrap = $('boardWrap');
+  boardWrap.addEventListener('touchstart', e => {
+    if(state.mode !== 'playing') return;
+    const t = e.changedTouches[0];
+    touchStart = {x:t.clientX, y:t.clientY};
+  }, {passive:true});
+  boardWrap.addEventListener('touchmove', e => { e.preventDefault(); }, {passive:false});
+  boardWrap.addEventListener('touchend', e => {
+    if(!touchStart || state.mode !== 'playing') return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+    touchStart = null;
+    if(Math.max(Math.abs(dx),Math.abs(dy)) < 22) return;
+    queueDir(Math.abs(dx) > Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'down':'up'));
+  }, {passive:true});
+  // Mouse drag on board (desktop convenience)
+  let mouseStart = null;
+  boardWrap.addEventListener('mousedown', e => { mouseStart = {x:e.clientX,y:e.clientY}; });
+  window.addEventListener('mouseup', e => {
+    if(!mouseStart || state.mode !== 'playing') return;
+    const dx=e.clientX-mouseStart.x, dy=e.clientY-mouseStart.y; mouseStart=null;
+    if(Math.max(Math.abs(dx),Math.abs(dy)) < 25) return;
+    queueDir(Math.abs(dx)>Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'down':'up'));
+  });
+  // Keyboard
+  const keyMap = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
+                   w:'up', s:'down', a:'left', d:'right', W:'up', S:'down', A:'left', D:'right' };
+  window.addEventListener('keydown', e => {
+    if(keyMap[e.key]){ e.preventDefault(); queueDir(keyMap[e.key]); }
+    else if(e.code === 'Space' || e.key === 'Escape'){
+      e.preventDefault();
+      if(state.mode === 'playing') pauseGame();
+      else if(state.mode === 'paused') resumeGame();
+    } else if(e.key === 'Enter' && state.mode === 'idle'){ startLevel(saveData.unlocked); }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden && state.mode === 'playing') pauseGame();
+  });
+
+  // Buttons
+  $('btnSound').textContent = saveData.sound ? '🔊' : '🔇';
+  $('btnSound').onclick = () => {
+    saveData.sound = !saveData.sound; persist();
+    $('btnSound').textContent = saveData.sound ? '🔊' : '🔇';
+    if(saveData.sound) sfx.click();
+  };
+  $('btnPlay').onclick = () => startLevel(saveData.unlocked);
+  $('btnLevels').onclick = () => { sfx.click(); showScreen('levels'); };
+  $('btnPause').onclick = () => state.mode === 'paused' ? resumeGame() : pauseGame();
+  $('btnRetry').onclick = () => { sfx.click(); startLevel(state.level); };
+  $('btnBack').onclick = () => { sfx.click(); state.mode = 'idle'; showScreen('levels'); };
+
+  refreshHome();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
